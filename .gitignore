@@ -1,0 +1,25 @@
+# Emacs backup, auto-save, and lock files
+*~
+\#*\#
+.\#*
+/auto-save-list/
+/backups/
+
+# Generated state and caches
+/bookmarks
+/custom.el
+/eln-cache/
+/elpa/
+/eshell/
+/network-security.data
+/recentf
+/savehist
+/transient/
+/tree-sitter/
+/url/
+
+# Compiled Emacs Lisp
+*.elc
+
+# macOS metadata
+.DS_Store
