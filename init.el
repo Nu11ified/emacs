@@ -32,6 +32,11 @@
 
 ;;; Setting tweaks:
 
+;; Start with a clean scratch buffer instead of the GNU Emacs welcome screen.
+(setq inhibit-startup-screen t
+      inhibit-startup-message t
+      initial-scratch-message nil)
+
 ;; No auto-resizing of frames.
 (setq frame-inhibit-implied-resize t)
 
@@ -130,7 +135,7 @@
 (use-package ef-themes
   :ensure t
   :config
-  (ef-themes-select 'ef-trio-dark))
+  (load-theme 'ef-trio-dark :no-confirm))
 
 ;; When using Mac OSX or Linux, you likely want your shell environment
 ;; path available to Emacs so that Emacs can locate your custom
