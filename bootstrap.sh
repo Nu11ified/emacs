@@ -2,7 +2,9 @@
 
 set -euo pipefail
 
-EMACS_REPO="${EMACS_REPO:-$HOME/Documents/emacs}"
+# Resolve the directory containing this script so the repository can be cloned
+# anywhere without changing this file.
+EMACS_REPO="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 EMACS_CONFIG="$HOME/.config/emacs"
 
 mkdir -p "$HOME/.config"

@@ -17,18 +17,20 @@
 
 ;;; Code:
 
-;; TODO: Un-comment the following code and swap "Hack 12" with your
-;; preferred font family and size.
+(defun my-configure-fonts (&optional frame)
+  "Use JetBrains Mono in graphical FRAME.
+When FRAME is nil, configure the selected frame."
+  (with-selected-frame (or frame (selected-frame))
+    (when (display-graphic-p)
+      (set-face-attribute 'default nil
+                          :family "JetBrains Mono"
+                          :height 130)
+      (set-face-attribute 'fixed-pitch nil
+                          :family "JetBrains Mono"
+                          :height 1.0))))
 
-;; (defun my--configure-fonts ()
-;;   "Configure your default font family and size."
-;;   (let ((base "Hack 12"))
-;;     (custom-set-faces
-;;      `(default ((t :font ,base)))
-;;      `(fixed-pitch ((t :inherit (default))))
-;;      `(default ((t :inherit (default)))))))
-;;
-;; (add-hook 'emacs-startup-hook #'my--configure-fonts)
+(add-hook 'after-make-frame-functions #'my-configure-fonts)
+(add-hook 'emacs-startup-hook #'my-configure-fonts)
 
 ;;; Setting tweaks:
 

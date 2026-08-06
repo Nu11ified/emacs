@@ -1,7 +1,8 @@
 # Emacs configuration
 
 This repository is the source for the Emacs configuration at
-`~/.config/emacs`, linked from `~/Documents/emacs`.
+`~/.config/emacs`. The bootstrap script links whichever directory contains the
+script, so the repository can be cloned anywhere.
 
 ## Install
 
