@@ -1,0 +1,27 @@
+[settings]
+lockfile = true
+
+[tools]
+# Runtime versions required by the pinned upstream applications.
+node = "24.13.1"
+pnpm = "11.10.0"
+go = "1.26.5"
+python = "3.13.14"
+lua = "5.3.6"
+
+# Build tools and language servers.
+cmake = "4.1.0"
+ninja = "1.13.1"
+lua-language-server = "3.18.2"
+stylua = "2.5.2"
+"go:golang.org/x/tools/gopls" = "v0.23.0"
+"go:github.com/go-delve/delve/cmd/dlv" = "v1.27.1"
+"npm:typescript" = "6.0.3"
+"npm:typescript-language-server" = "5.3.0"
+"npm:tsx" = "4.23.9"
+"npm:pyright" = "1.1.411"
+"npm:prettier" = "3.9.6"
+"npm:@openai/codex" = "0.144.1"
+"pipx:debugpy" = "1.8.21"
+"pipx:pytest" = "9.1.1"
+ruff = "0.16.1"

@@ -1,0 +1,10 @@
+{
+  "name": "emacs-ide-typescript-smoke",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit",
+    "start": "tsx main.ts",
+    "test": "tsx --test main.test.ts"
+  }
+}

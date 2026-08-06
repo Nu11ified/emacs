@@ -1,0 +1,26 @@
+{
+  "tagOwners": {
+    "tag:enrollment-broker": ["autogroup:admin"],
+    "tag:ai-gateway": ["tag:enrollment-broker"],
+    "tag:development": ["tag:enrollment-broker"],
+    "tag:t3": ["tag:enrollment-broker"],
+    "tag:management": ["tag:enrollment-broker"]
+  },
+  "grants": [
+    {
+      "src": ["tag:development", "tag:t3", "tag:management"],
+      "dst": ["tag:ai-gateway"],
+      "ip": ["tcp:443"],
+      "app": {
+        "your-domain.example/cap/ai-gateway": [
+          { "resources": ["inference"] }
+        ]
+      }
+    },
+    {
+      "src": ["tag:management"],
+      "dst": ["*"],
+      "ip": ["*"]
+    }
+  ]
+}

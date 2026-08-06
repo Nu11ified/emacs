@@ -1,289 +1,70 @@
-;; init.el --- Emacs configuration -*- lexical-binding: t; -*-
+;;; init.el --- Nu11ified portable Emacs IDE -*- lexical-binding: t; -*-
 
 ;;; Commentary:
 
-;; A starting point for your Emacs configuration.
-;;
-;; Start Emacs is not a distribution, but a set of defaults and
-;; recommended packages to help get you started with your own
-;; configuration.  The goal is a readable, discoverable configuration
-;; that you can learn to modify to suit your needs.
-;;
-;; I recommend starting with the Emacs tutorial: "C-h t".  After
-;; completing it, return to this file and read through the various
-;; comments and customizations to learn more about customizing your
-;; Emacs experience.  You can use "C-h o" to read the built-in
-;; documentation on any symbol that you don't recognize.
+;; This is a custom, modular IDE configuration.  Upstream projects may inspire
+;; behavior, but the editor implementation lives here and is versioned here.
 
 ;;; Code:
 
-(defun my-configure-fonts (&optional frame)
-  "Use JetBrains Mono in graphical FRAME.
-When FRAME is nil, configure the selected frame."
-  (with-selected-frame (or frame (selected-frame))
-    (when (display-graphic-p)
-      (set-face-attribute 'default nil
-                          :family "JetBrains Mono"
-                          :height 130)
-      (set-face-attribute 'fixed-pitch nil
-                          :family "JetBrains Mono"
-                          :height 1.0))))
+(defconst my-emacs-repository-directory
+  (file-name-directory (or load-file-name buffer-file-name))
+  "Absolute path to this Emacs configuration repository.")
 
-(add-hook 'after-make-frame-functions #'my-configure-fonts)
-(add-hook 'emacs-startup-hook #'my-configure-fonts)
+;; Bootstrap straight.el from a fixed installer revision.  The generated
+;; versions/default.el lockfile pins every activated package repository.
+(defvar bootstrap-version)
+(setq straight-repository-branch "develop")
+(let* ((bootstrap-version 7)
+       (bootstrap-file
+        (expand-file-name "straight/repos/straight.el/bootstrap.el"
+                          user-emacs-directory))
+       (bootstrap-url
+        (concat
+         "https://raw.githubusercontent.com/radian-software/straight.el/"
+         "adb0fb37bc5fc298f5ed9f61447cfe379fff77ed/install.el")))
+  (unless (file-exists-p bootstrap-file)
+    (with-current-buffer
+        (url-retrieve-synchronously bootstrap-url 'silent 'inhibit-cookies)
+      (goto-char (point-max))
+      (eval-print-last-sexp)))
+  (load bootstrap-file nil 'nomessage))
 
-;;; Setting tweaks:
+(setq straight-use-package-by-default t
+      straight-check-for-modifications '(check-on-save find-when-checking)
+      use-package-always-defer nil
+      use-package-expand-minimally t)
 
-;; Start with a clean scratch buffer instead of the GNU Emacs welcome screen.
-(setq inhibit-startup-screen t
-      inhibit-startup-message t
-      initial-scratch-message nil)
+(straight-use-package 'use-package)
+(require 'use-package)
 
-;; No auto-resizing of frames.
-(setq frame-inhibit-implied-resize t)
+(add-to-list 'load-path
+             (expand-file-name "lisp" my-emacs-repository-directory))
 
-;; Bell sounds from my text editor are no fun.
-(setq ring-bell-function #'ignore)
+(require 'my-core)
+(require 'my-ui)
+(require 'my-completion)
+(require 'my-project)
+(require 'my-ide)
+(require 'my-org)
+(require 'my-t3)
+(require 'my-cliproxy)
 
-;; Auto-revert dired (the directory editor) when revisiting
-;; directories, since they may have changed underneath.
-(setq dired-auto-revert-buffer t)
+;; Bootstrap and CI set this only when package repositories should be reset to
+;; the exact revisions in straight/versions/default.el.
+(when (and (getenv "EMACS_THAW_VERSIONS")
+           (file-readable-p
+            (expand-file-name "straight/versions/default.el"
+                              user-emacs-directory)))
+  (straight-thaw-versions))
 
-;; Tab does quite a bit of stuff in Emacs, so it's helpful to have it
-;; attempt completions when it's not doing something else.
-(setq tab-always-indent 'complete)
-
-;; Scroll Eshell to the bottom when new output is added.
-(setq eshell-scroll-to-bottom-on-input 'this)
-
-;; Make certain mouse commands more intuitive.
-(setq mouse-yank-at-point t)
-
-;; The safest, but slowest method for creating backups.
-(setq backup-by-copying t)
-
-;; Avoid cluttering up project directories with backup files by saving
-;; them to the same place.
-(setq backup-directory-alist `(("." . ,(concat user-emacs-directory "backups"))))
-
-;; "M-x customize" can tweak Emacs Lisp variables via a graphical
-;; interface, but those tweaks are normally saved directly to your
-;; hand-edited `init.el'.  I like a clean `init.el', so I write those
-;; customizations to a different file instead.
-(setq custom-file (expand-file-name "custom.el" user-emacs-directory))
-
-;; Emacs Lisp files can be byte-compiled into `.elc' files, which run
-;; faster.  By default Emacs prefers `.elc' to `.el' in all cases,
-;; causing occasional annoyances if you make a change to an Emacs Lisp
-;; file but forget to byte-compile it.  `load-prefer-newer' always
-;; prefers the last-edited file, preventing this problem.
-(setq load-prefer-newer t)
-
-;; Automatically retain a final newline when saving a file.
-(setq require-final-newline t)
-
-;; Avoid tabs when possible.
-(setq-default indent-tabs-mode nil)
-
-;; Turn off the default Emacs UI elements, drill those keybindings
-;; instead!  You can use "C-h C-q" to pull up a quick-reference sheet
-;; that will help you remember the basics.
-(menu-bar-mode -1)
-(tool-bar-mode -1)
-(scroll-bar-mode -1)
-
-;; Display line numbers in programming language modes.
-(add-hook 'prog-mode-hook #'display-line-numbers-mode)
-
-;; Respect color escape sequences.  Particularly useful for "M-x
-;; compile" with modern programming languages that use colors to
-;; convey information.
-(add-hook 'compilation-filter-hook #'ansi-color-compilation-filter)
-
-;; Initialize package.el for loading third-party packages.  Also set
-;; up package.el to accept packages from the MELPA package archives,
-;; the largest package repository for Emacs.
-(require 'package)
-(add-to-list 'package-archives '("melpa" . "https://melpa.org/packages/") t)
-(package-initialize)
-
-(unless package-archive-contents
-  (package-refresh-contents))
-
-;;; Packages:
-
-;; All of the package configuration in this file uses `use-package', a
-;; macro that makes it easier to load and configure packages, both
-;; third-party and built-in.  To learn more, access the `use-package'
-;; manual via "C-h i m use-package".
-
-;; `repeat-mode' allows you to trigger certain repeat commands by
-;; typing the final character without the control modifier.  For
-;; example, if you're switching between multiple buffers, you can use
-;; "C-x o o o" to swap three times, instead of repeating the full
-;; sequence: "C-x o", "C-x o", "C-x o".
-(use-package repeat
-  :config
-  (repeat-mode))
-
-;; When there are conflicting names in your buffer-selector ("C-x b"),
-;; `uniquify' disambiguates them by prepending the directory.
-(use-package uniquify
-  :config
-  (setq uniquify-buffer-name-style 'forward))
-
-;; A beautiful set of themes by Protesilaos.  You might try calling
-;; `ef-themes-select' to find one that speaks to you.
-(use-package ef-themes
-  :ensure t
-  :config
-  (load-theme 'ef-trio-dark :no-confirm))
-
-;; When using Mac OSX or Linux, you likely want your shell environment
-;; path available to Emacs so that Emacs can locate your custom
-;; utilities.  This is helpful if you use your PATH variable for LSP
-;; servers, CLI tools, language environments etc.  Windows users can
-;; effectively ignore this package.
-(use-package exec-path-from-shell
-  :if (memq window-system '(mac ns))
-  :ensure t
-  :config
-  (exec-path-from-shell-initialize))
-
-;; Emacs ships with several completion engines, but none are as
-;; flexible as Vertico.  This is the secret sauce that powers the
-;; Emacs "Command Palette", enabling tab-completion when using "M-x
-;; command", `project-find-file', and other minibuffer commands.
-(use-package vertico
-  :ensure t
-  :init
-  (vertico-mode)
-  ;; Optionally enable cycling for `vertico-next' and `vertico-previous'.
-  (setq vertico-cycle t))
-
-;; Persist minibuffer history over Emacs restarts.  Vertico uses this
-;; to sort based on history.
-(use-package savehist
-  :init
-  (savehist-mode))
-
-;; Marginalia adds, well, marginalia to the Emacs minibuffer,
-;; extending Vertico with a ton of rich information.
-(use-package marginalia
-  :ensure t
-  :after vertico
-  ;; Bind `marginalia-cycle' locally in the minibuffer.  To make the
-  ;; binding available in the *Completions* buffer, add it to the
-  ;; `completion-list-mode-map'.
-  :bind (:map minibuffer-local-map
-         ("M-A" . marginalia-cycle))
-  :init
-  ;; Marginalia must be activated in the :init section of use-package
-  ;; such that the mode gets enabled right away.  Note that this
-  ;; forces loading the package.
-  (marginalia-mode))
-
-;; When the minibuffer is open and you're searching for some text,
-;; Emacs can be very persnickety about the order in which you type.
-;; Orderless laxes this behavior so the search is "fuzzier"; you'll
-;; see results more often even if you type things in the wrong order.
-(use-package orderless
-  :ensure t
-  :custom
-  (completion-styles '(orderless basic))
-  (completion-category-overrides '((file (styles basic partial-completion)))))
-
-;; Replace the default Emacs isearch with Consult, which offers a rich
-;; minibuffer results window and integration with Orderless.
-(use-package consult
-  :ensure t
-  :bind (("C-s" . consult-line)
-         :map minibuffer-local-map
-         ("C-r" . consult-history))
-  :custom
-  (completion-in-region-function #'consult-completion-in-region))
-
-;; Where Vertico is a completion engine for your Emacs minibuffer,
-;; Corfu is a completion engine for your source code.  This package
-;; takes the data from things like LSP or Dabbrev and puts those
-;; results in a convenient autocomplete.
-(use-package corfu
-  :ensure t
-  ;; Recommended: Enable Corfu globally.  This is recommended since
-  ;; Dabbrev can be used globally (M-/).  See also the customization
-  ;; variable `global-corfu-modes' to exclude certain modes.
-  :init
-  (global-corfu-mode)
-  :custom
-  (corfu-auto t)
-  ;; You might want to configure these variables to suit your
-  ;; preferences.  It's recommended to have some amount of delay if
-  ;; you use Corfu with Eglot, otherwise editing performance could
-  ;; suffer.
-  (corfu-auto-delay 0.25)
-  (corfu-auto-prefix 2))
-
-;; Enhance Corfu with additional completion functions so that it
-;; provides more suggestions.  For example, `cape-dabbrev' looks at
-;; words in the current buffer as a source for completions.  There are
-;; many more completion functions available than those listed, so it's
-;; worth reading through the Cape documentation to discover others
-;; that may be useful to your workflow.
-(use-package cape
-  :ensure t
-  :init
-  (add-to-list 'completion-at-point-functions #'cape-file)
-  (add-to-list 'completion-at-point-functions #'cape-dabbrev)
-  (add-to-list 'completion-at-point-functions #'cape-elisp-block))
-
-;; Emacs includes Tree-sitter support as of version 29, but does not
-;; bundle Tree-sitter grammars via the usual installation methods.
-;; That means that if you want to use a Tree-sitter major mode, you
-;; must first install the respective language grammar.  `treesit-auto'
-;; is a handy package that manages this extra step for you, prompting
-;; the installation of Tree-sitter grammars when necessary.
-(use-package treesit-auto
-  :ensure t
-  :custom
-  (treesit-auto-install 'prompt)
-  :config
-  (treesit-auto-add-to-auto-mode-alist 'all)
-  (global-treesit-auto-mode))
-
-;; If LSP is your jam, Eglot is your fix. Use the `eglot' command in a
-;; programming major mode to boot up a language server and connect it
-;; to Emacs.  Eglot does not install language servers for you, so you
-;; must have the language server installed for a particular language
-;; (e.g. rust-analyzer for Rust) before `eglot' will work its magic.
-(use-package eglot
-  ;; Uncomment these dotted pairs to automatically activate Eglot when
-  ;; that major mode is active.
-  ;;
-  ;; :hook ((rust-ts-mode . eglot-ensure)
-  ;;        (go-ts-mode . eglot-ensure))
-  :bind (("C-c ." . eglot-code-action-quickfix)))
-
-;; Add breadcrumbs to the top of buffers.  Works great with Eglot.
-(use-package breadcrumb
-  :ensure t
-  :config
-  (breadcrumb-mode))
-
-;;; Custom lisp modules:
-
-;; This section is all yours.  With `lisp/' in your `load-path', you
-;; can drop any Emacs Lisp code into that directory and it will be
-;; available for use in Emacs.  This is a great place for custom
-;; packages, lengthy configurations, and other experimentations.  Many
-;; Emacs users also split out their init.el into separate modules, one
-;; for each category of configuration.
-(add-to-list 'load-path (expand-file-name "lisp" user-emacs-directory))
-
-;; When you want to write your own custom modules, create a new file
-;; in lisp/, e.g. "lisp/my-custom-module.el".  Use "M-x auto-insert"
-;; to fill that module with the prerequisite boilerplate.  Write your
-;; module code, then require it here:
-;;
-;; (require 'my-custom-module)
+(add-hook 'emacs-startup-hook
+          (lambda ()
+            (setq gc-cons-threshold (* 64 1024 1024)
+                  gc-cons-percentage 0.1)
+            (message "Emacs IDE ready in %.2fs with %d garbage collections"
+                     (float-time
+                      (time-subtract after-init-time before-init-time))
+                     gcs-done)))
 
 ;;; init.el ends here

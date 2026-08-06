@@ -1,0 +1,88 @@
+name: nu11ified-ai-gateway
+
+services:
+  cliproxyapi:
+    image: nu11ified/cliproxyapi:${CLIPROXY_IMAGE_TAG:-pinned}
+    build:
+      context: ../..
+      dockerfile: deploy/home-gateway/CLIProxyAPI.Dockerfile
+      args:
+        COMMIT: ${CLIPROXY_COMMIT:-unknown}
+        BUILD_DATE: reproducible
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777
+    volumes:
+      - ${GATEWAY_STATE_DIR:?set GATEWAY_STATE_DIR}/config.yaml:/app/config.yaml
+      - ${GATEWAY_STATE_DIR:?set GATEWAY_STATE_DIR}/auth:/state/auth
+      - ${GATEWAY_STATE_DIR:?set GATEWAY_STATE_DIR}/logs:/state/logs
+    expose:
+      - "8317"
+    healthcheck:
+      test: ["CMD", "/app/CLIProxyAPI", "-v"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    security_opt:
+      - no-new-privileges:true
+
+  inference:
+    image: nu11ified/gateway-proxy:${GATEWAY_PROXY_IMAGE_TAG:-pinned}
+    build:
+      context: ../gateway-proxy
+    restart: unless-stopped
+    read_only: true
+    depends_on:
+      - cliproxyapi
+    env_file:
+      - ${GATEWAY_ENV_FILE:?set GATEWAY_ENV_FILE}
+    environment:
+      GATEWAY_MODE: inference
+      LISTEN_ADDR: 0.0.0.0:8080
+      CLIPROXY_UPSTREAM: http://cliproxyapi:8317
+      CLIPROXY_UPSTREAM_TOKEN: ${CLIPROXY_INFERENCE_KEY:?missing inference key}
+      TAILSCALE_ALLOWED_LOGINS: ${TAILSCALE_ALLOWED_LOGINS:-}
+      TAILSCALE_REQUIRED_CAPABILITY: ${TAILSCALE_REQUIRED_CAPABILITY:-}
+    ports:
+      - "127.0.0.1:8318:8080"
+    security_opt:
+      - no-new-privileges:true
+
+  management:
+    profiles: ["cloudflare"]
+    image: nu11ified/gateway-proxy:${GATEWAY_PROXY_IMAGE_TAG:-pinned}
+    build:
+      context: ../gateway-proxy
+    restart: unless-stopped
+    read_only: true
+    depends_on:
+      - cliproxyapi
+    env_file:
+      - ${GATEWAY_ENV_FILE:?set GATEWAY_ENV_FILE}
+    environment:
+      GATEWAY_MODE: management
+      LISTEN_ADDR: 0.0.0.0:8080
+      CLIPROXY_UPSTREAM: http://cliproxyapi:8317
+      CLIPROXY_UPSTREAM_TOKEN: ${CLIPROXY_MANAGEMENT_KEY:?missing management key}
+      CLOUDFLARE_TEAM_DOMAIN: ${CLOUDFLARE_TEAM_DOMAIN:-}
+      CLOUDFLARE_ACCESS_AUD: ${CLOUDFLARE_ACCESS_AUD:-}
+      CLOUDFLARE_ALLOWED_EMAILS: ${CLOUDFLARE_ALLOWED_EMAILS:-}
+    expose:
+      - "8080"
+    security_opt:
+      - no-new-privileges:true
+
+  cloudflared:
+    profiles: ["cloudflare"]
+    image: cloudflare/cloudflared:2026.7.0@sha256:5e49861633763e8933475477c20bae6039ed47f32c1d267a34babc347f28f0df
+    restart: unless-stopped
+    depends_on:
+      - management
+    env_file:
+      - ${GATEWAY_ENV_FILE:?set GATEWAY_ENV_FILE}
+    command: ["tunnel", "--no-autoupdate", "run", "--token", "${CLOUDFLARE_TUNNEL_TOKEN:-}"]
+    read_only: true
+    security_opt:
+      - no-new-privileges:true

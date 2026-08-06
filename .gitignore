@@ -10,13 +10,47 @@
 /custom.el
 /eln-cache/
 /elpa/
+/etc/
 /eshell/
+/history
 /network-security.data
+/package-quickstart.el
+/places
 /recentf
 /savehist
 /transient/
 /tree-sitter/
 /url/
+/var/
+
+# Home-gateway runtime secrets and state must never enter Git.
+/deploy/home-gateway/.env
+/deploy/home-gateway/gateway.env
+/deploy/home-gateway/state/
+
+# Credential Vault build output, Alchemy state, and local secret inputs.
+/apps/credential-vault/.alchemy/
+/apps/credential-vault/.env
+/apps/credential-vault/.env.*
+!/apps/credential-vault/.env.example
+/apps/credential-vault/.output/
+/apps/credential-vault/dist/
+/apps/credential-vault/node_modules/
+
+# straight.el package checkouts and build products.  The committed
+# straight/versions/default.el file is intentionally not ignored.
+/straight/build*/
+/straight/build-cache.el
+/straight/repos/
+/straight/modified/
+/straight/.cache/
+
+# Downloaded debugger adapters are reconstructed by the toolchain installer.
+/debug-adapters/
+/tests/fixtures/cpp/build/
+/tests/fixtures/cpp/.cache/
+/tests/fixtures/go/emacs-ide-smoke
+/tests/fixtures/python/__pycache__/
 
 # Compiled Emacs Lisp
 *.elc

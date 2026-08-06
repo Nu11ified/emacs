@@ -1,0 +1,9 @@
+[submodule "vendor/t3code"]
+	path = vendor/t3code
+	url = https://github.com/pingdotgg/t3code.git
+[submodule "vendor/cliproxyapi"]
+	path = vendor/cliproxyapi
+	url = https://github.com/router-for-me/CLIProxyAPI.git
+[submodule "vendor/cliproxyapi-management-center"]
+	path = vendor/cliproxyapi-management-center
+	url = https://github.com/router-for-me/Cli-Proxy-API-Management-Center.git

@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+source_path="${BASH_SOURCE[0]}"
+while [ -L "$source_path" ]; do
+    source_dir="$(cd -- "$(dirname -- "$source_path")" && pwd -P)"
+    source_path="$(readlink "$source_path")"
+    case "$source_path" in
+        /*) ;;
+        *) source_path="$source_dir/$source_path" ;;
+    esac
+done
+repo_dir="$(cd -- "$(dirname -- "$source_path")/.." && pwd -P)"
+t3_entry="$repo_dir/vendor/t3code/apps/server/dist/bin.mjs"
+
+if [ ! -r "$t3_entry" ]; then
+    echo "Pinned T3 backend is not built; run $repo_dir/bootstrap.sh workstation" >&2
+    exit 1
+fi
+
+exec mise exec -- node "$t3_entry" "$@"
