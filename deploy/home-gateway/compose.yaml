@@ -13,10 +13,15 @@ services:
     read_only: true
     tmpfs:
       - /tmp:mode=1777
+    env_file:
+      - ${GATEWAY_ENV_FILE:?set GATEWAY_ENV_FILE}
+    environment:
+      OBJECTSTORE_LOCAL_PATH: /state
     volumes:
       - ${GATEWAY_STATE_DIR:?set GATEWAY_STATE_DIR}/config.yaml:/app/config.yaml
       - ${GATEWAY_STATE_DIR:?set GATEWAY_STATE_DIR}/auth:/state/auth
       - ${GATEWAY_STATE_DIR:?set GATEWAY_STATE_DIR}/logs:/state/logs
+      - ${GATEWAY_STATE_DIR:?set GATEWAY_STATE_DIR}/objectstore:/state/objectstore
     expose:
       - "8317"
     healthcheck:

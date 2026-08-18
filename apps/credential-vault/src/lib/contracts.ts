@@ -62,6 +62,51 @@ export type DeviceRole = (typeof DeviceRoles)[number];
 
 export const DeviceRoleSchema = Schema.Literals(DeviceRoles);
 
+export interface ControlPlaneConfigInput {
+  readonly gatewayInferenceUrl: string;
+  readonly gatewayManagementUrl?: string;
+  readonly tailscaleCapability: string;
+  readonly tailscaleAllowedLogins?: string;
+  readonly cloudflareTeamDomain?: string;
+  readonly cloudflareAccessAud?: string;
+  readonly cloudflareAllowedEmails?: string;
+  readonly cloudflareTunnelToken?: string;
+  readonly objectStoreEndpoint: string;
+  readonly objectStoreBucket: string;
+  readonly objectStoreAccessKey: string;
+  readonly objectStoreSecretKey: string;
+}
+
+export interface ControlPlaneConfig extends ControlPlaneConfigInput {
+  readonly version: 1;
+  readonly cliproxyInferenceKey: string;
+  readonly cliproxyManagementKey: string;
+  readonly updatedAt: string;
+}
+
+export interface DeviceBootstrapManifest {
+  readonly version: 1;
+  readonly role: DeviceRole;
+  readonly controlPlaneUrl: string;
+  readonly gatewayInferenceUrl: string;
+  readonly deviceToken: string;
+  readonly configurationVersion: string;
+  readonly gateway?: {
+    readonly tailscaleCapability: string;
+    readonly tailscaleAllowedLogins?: string;
+    readonly cloudflareTeamDomain?: string;
+    readonly cloudflareAccessAud?: string;
+    readonly cloudflareAllowedEmails?: string;
+    readonly cloudflareTunnelToken?: string;
+    readonly cliproxyInferenceKey: string;
+    readonly cliproxyManagementKey: string;
+    readonly objectStoreEndpoint: string;
+    readonly objectStoreBucket: string;
+    readonly objectStoreAccessKey: string;
+    readonly objectStoreSecretKey: string;
+  };
+}
+
 export interface DeviceEnvelope {
   readonly version: 1;
   readonly algorithm: "ECDH-P256+A256GCM";

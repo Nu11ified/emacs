@@ -20,8 +20,8 @@ random_key() {
 }
 
 initialize_state() {
-    mkdir -p "$STATE_DIR/auth" "$STATE_DIR/logs"
-    chmod 700 "$STATE_DIR" "$STATE_DIR/auth" "$STATE_DIR/logs"
+    mkdir -p "$STATE_DIR/auth" "$STATE_DIR/logs" "$STATE_DIR/objectstore"
+    chmod 700 "$STATE_DIR" "$STATE_DIR/auth" "$STATE_DIR/logs" "$STATE_DIR/objectstore"
 
     if { [ -e "$ENV_FILE" ] && [ ! -e "$CONFIG_FILE" ]; } || \
        { [ ! -e "$ENV_FILE" ] && [ -e "$CONFIG_FILE" ]; }; then
@@ -32,8 +32,8 @@ initialize_state() {
     fi
 
     if [ ! -e "$ENV_FILE" ]; then
-        inference_key="$(random_key)"
-        management_key="$(random_key)"
+        inference_key="${CLIPROXY_INFERENCE_KEY:-$(random_key)}"
+        management_key="${CLIPROXY_MANAGEMENT_KEY:-$(random_key)}"
         cliproxy_commit="$(git -C "$REPO_DIR/vendor/cliproxyapi" rev-parse --short=12 HEAD)"
         integration_commit="$(git -C "$REPO_DIR" rev-parse --short=12 HEAD 2>/dev/null || printf 'working-tree')"
 
@@ -52,6 +52,10 @@ CLOUDFLARE_TEAM_DOMAIN=${CLOUDFLARE_TEAM_DOMAIN:-}
 CLOUDFLARE_ACCESS_AUD=${CLOUDFLARE_ACCESS_AUD:-}
 CLOUDFLARE_ALLOWED_EMAILS=${CLOUDFLARE_ALLOWED_EMAILS:-}
 CLOUDFLARE_TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN:-}
+OBJECTSTORE_ENDPOINT=${OBJECTSTORE_ENDPOINT:-}
+OBJECTSTORE_BUCKET=${OBJECTSTORE_BUCKET:-}
+OBJECTSTORE_ACCESS_KEY=${OBJECTSTORE_ACCESS_KEY:-}
+OBJECTSTORE_SECRET_KEY=${OBJECTSTORE_SECRET_KEY:-}
 EOF
 
         apply_state_template "$CONFIG_FILE" <<EOF
@@ -185,6 +189,10 @@ case "$COMMAND" in
             echo "Set TAILSCALE_ALLOWED_LOGINS or TAILSCALE_REQUIRED_CAPABILITY in $ENV_FILE" >&2
             exit 1
         fi
+        require_value OBJECTSTORE_ENDPOINT
+        require_value OBJECTSTORE_BUCKET
+        require_value OBJECTSTORE_ACCESS_KEY
+        require_value OBJECTSTORE_SECRET_KEY
         compose up --detach --build cliproxyapi inference
         ;;
     cloudflare-up)

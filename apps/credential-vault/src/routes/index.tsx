@@ -34,6 +34,8 @@ import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
 import { Textarea } from "../components/ui/textarea";
 import type {
+  ControlPlaneConfig,
+  ControlPlaneConfigInput,
   CredentialInput,
   CredentialKind,
   CredentialRecord,
@@ -145,6 +147,7 @@ function CredentialVault() {
         ) : null}
 
         <div className="space-y-6">
+          <ControlPlaneSettings session={session.data} />
           <DeviceRegistry session={session.data} />
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
             <CredentialList
@@ -160,6 +163,123 @@ function CredentialVault() {
         </div>
       </div>
     </main>
+  );
+}
+
+function ControlPlaneSettings({ session }: Readonly<{ session: SessionState }>) {
+  const queryClient = useQueryClient();
+  const configuration = useQuery({
+    queryKey: ["control-plane"],
+    queryFn: async () =>
+      (await api<{ config?: ControlPlaneConfig }>("/api/control-plane")).config,
+  });
+  if (configuration.isPending) {
+    return <LoaderCircle className="mx-auto size-5 animate-spin text-cyan-300" />;
+  }
+  return (
+    <ControlPlaneForm
+      key={configuration.data?.updatedAt ?? "new"}
+      session={session}
+      initial={configuration.data}
+      onSaved={(config) => queryClient.setQueryData(["control-plane"], config)}
+    />
+  );
+}
+
+function ControlPlaneForm({
+  session,
+  initial,
+  onSaved,
+}: Readonly<{
+  session: SessionState;
+  initial?: ControlPlaneConfig;
+  onSaved: (config: ControlPlaneConfig) => void;
+}>) {
+  const [form, setForm] = useState<ControlPlaneConfigInput>({
+    gatewayInferenceUrl: initial?.gatewayInferenceUrl ?? "",
+    gatewayManagementUrl: initial?.gatewayManagementUrl ?? "",
+    tailscaleCapability: initial?.tailscaleCapability ?? "",
+    tailscaleAllowedLogins: initial?.tailscaleAllowedLogins ?? "",
+    cloudflareTeamDomain: initial?.cloudflareTeamDomain ?? "",
+    cloudflareAccessAud: initial?.cloudflareAccessAud ?? "",
+    cloudflareAllowedEmails: initial?.cloudflareAllowedEmails ?? "",
+    cloudflareTunnelToken: initial?.cloudflareTunnelToken ?? "",
+    objectStoreEndpoint: initial?.objectStoreEndpoint ?? "",
+    objectStoreBucket: initial?.objectStoreBucket ?? "",
+    objectStoreAccessKey: initial?.objectStoreAccessKey ?? "",
+    objectStoreSecretKey: initial?.objectStoreSecretKey ?? "",
+  });
+  const save = useMutation({
+    mutationFn: async () => {
+      let authorization = session;
+      if (!authorization.passkeyStepUp) authorization = await authenticateWithPasskey();
+      return (await api<{ config: ControlPlaneConfig }>("/api/control-plane", {
+        method: "PUT",
+        headers: { "x-csrf-token": authorization.csrfToken ?? "" },
+        body: JSON.stringify(form),
+      })).config;
+    },
+    onSuccess: onSaved,
+  });
+  const set = (name: keyof ControlPlaneConfigInput, value: string) =>
+    setForm((current) => ({ ...current, [name]: value }));
+  const fields: ReadonlyArray<{
+    name: keyof ControlPlaneConfigInput;
+    label: string;
+    secret?: boolean;
+    required?: boolean;
+    placeholder?: string;
+  }> = [
+    { name: "gatewayInferenceUrl", label: "Gateway inference URL", required: true, placeholder: "https://gateway.tailnet.ts.net" },
+    { name: "gatewayManagementUrl", label: "Gateway management URL", placeholder: "https://ai-admin.example.com" },
+    { name: "tailscaleCapability", label: "Tailscale application capability", required: true, placeholder: "example.com/cap/ai-gateway" },
+    { name: "tailscaleAllowedLogins", label: "Allowed Tailscale logins", placeholder: "you@example.com" },
+    { name: "cloudflareTeamDomain", label: "Cloudflare Access team domain", placeholder: "https://team.cloudflareaccess.com" },
+    { name: "cloudflareAccessAud", label: "Cloudflare Access audience" },
+    { name: "cloudflareAllowedEmails", label: "Cloudflare allowed emails", placeholder: "you@example.com" },
+    { name: "cloudflareTunnelToken", label: "Cloudflare tunnel token", secret: true },
+    { name: "objectStoreEndpoint", label: "CLIProxy R2 S3 endpoint", required: true, placeholder: "https://ACCOUNT.r2.cloudflarestorage.com" },
+    { name: "objectStoreBucket", label: "CLIProxy R2 bucket", required: true },
+    { name: "objectStoreAccessKey", label: "CLIProxy R2 access key", required: true, secret: true },
+    { name: "objectStoreSecretKey", label: "CLIProxy R2 secret key", required: true, secret: true },
+  ];
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center gap-2"><ShieldCheck className="size-5 text-cyan-300" /><CardTitle>Machine control plane</CardTitle></div>
+        <CardDescription>One encrypted source of truth for gateway and workstation onboarding. Saving also writes CLIProxyAPI's authoritative configuration to its private R2 bucket.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form
+          className="grid gap-4 md:grid-cols-2"
+          onSubmit={(event) => { event.preventDefault(); save.mutate(); }}
+        >
+          {fields.map((field) => (
+            <div className="space-y-2" key={field.name}>
+              <Label htmlFor={`control-${field.name}`}>{field.label}</Label>
+              <Input
+                id={`control-${field.name}`}
+                type={field.secret ? "password" : "text"}
+                value={String(form[field.name] ?? "")}
+                onChange={(event) => set(field.name, event.target.value)}
+                placeholder={field.placeholder}
+                required={field.required}
+                autoComplete="off"
+                spellCheck={false}
+              />
+            </div>
+          ))}
+          <div className="md:col-span-2">
+            {save.error ? <p className="mb-3 text-sm text-red-300">{save.error.message}</p> : null}
+            <Button className="w-full" type="submit" disabled={save.isPending}>
+              {save.isPending ? <LoaderCircle className="size-4 animate-spin" /> : <ShieldCheck className="size-4" />}
+              Save control-plane configuration
+            </Button>
+            {initial ? <p className="mt-2 text-center text-xs text-slate-500">Configuration version {initial.updatedAt}</p> : null}
+          </div>
+        </form>
+      </CardContent>
+    </Card>
   );
 }
 

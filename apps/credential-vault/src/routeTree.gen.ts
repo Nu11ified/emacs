@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiControlPlaneRouteImport } from './routes/api.control-plane'
 import { Route as ApiCredentialsRouteImport } from './routes/api.credentials'
 import { Route as ApiEnrollmentsRouteImport } from './routes/api.enrollments'
 import { Route as ApiPasskeysRouteImport } from './routes/api.passkeys'
@@ -20,6 +21,11 @@ import { Route as ApiEnrollmentsIdRouteImport } from './routes/api.enrollments.$
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiControlPlaneRoute = ApiControlPlaneRouteImport.update({
+  id: '/api/control-plane',
+  path: '/api/control-plane',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiCredentialsRoute = ApiCredentialsRouteImport.update({
@@ -55,6 +61,7 @@ const ApiEnrollmentsIdRoute = ApiEnrollmentsIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/api/control-plane': typeof ApiControlPlaneRoute
   '/api/credentials': typeof ApiCredentialsRouteWithChildren
   '/api/enrollments': typeof ApiEnrollmentsRouteWithChildren
   '/api/passkeys': typeof ApiPasskeysRoute
@@ -64,6 +71,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/api/control-plane': typeof ApiControlPlaneRoute
   '/api/credentials': typeof ApiCredentialsRouteWithChildren
   '/api/enrollments': typeof ApiEnrollmentsRouteWithChildren
   '/api/passkeys': typeof ApiPasskeysRoute
@@ -74,6 +82,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/api/control-plane': typeof ApiControlPlaneRoute
   '/api/credentials': typeof ApiCredentialsRouteWithChildren
   '/api/enrollments': typeof ApiEnrollmentsRouteWithChildren
   '/api/passkeys': typeof ApiPasskeysRoute
@@ -85,6 +94,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/api/control-plane'
     | '/api/credentials'
     | '/api/enrollments'
     | '/api/passkeys'
@@ -94,6 +104,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/api/control-plane'
     | '/api/credentials'
     | '/api/enrollments'
     | '/api/passkeys'
@@ -103,6 +114,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/api/control-plane'
     | '/api/credentials'
     | '/api/enrollments'
     | '/api/passkeys'
@@ -113,6 +125,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ApiControlPlaneRoute: typeof ApiControlPlaneRoute
   ApiCredentialsRoute: typeof ApiCredentialsRouteWithChildren
   ApiEnrollmentsRoute: typeof ApiEnrollmentsRouteWithChildren
   ApiPasskeysRoute: typeof ApiPasskeysRoute
@@ -126,6 +139,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/control-plane': {
+      id: '/api/control-plane'
+      path: '/api/control-plane'
+      fullPath: '/api/control-plane'
+      preLoaderRoute: typeof ApiControlPlaneRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/credentials': {
@@ -199,6 +219,7 @@ const ApiEnrollmentsRouteWithChildren = ApiEnrollmentsRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ApiControlPlaneRoute: ApiControlPlaneRoute,
   ApiCredentialsRoute: ApiCredentialsRouteWithChildren,
   ApiEnrollmentsRoute: ApiEnrollmentsRouteWithChildren,
   ApiPasskeysRoute: ApiPasskeysRoute,

@@ -26,6 +26,10 @@ import {
   revokeEnrollmentKey,
   verifyEnrolledDevice,
 } from "../lib/server/tailscale";
+import {
+  bootstrapManifest,
+  readControlPlaneConfig,
+} from "../lib/server/control-plane";
 
 function tailscaleConfig() {
   return {
@@ -125,8 +129,16 @@ export const Route = createFileRoute("/api/enrollments/$id")({
           }
           let key: Awaited<ReturnType<typeof createEnrollmentKey>> | undefined;
           try {
+            const controlPlane = await readControlPlaneConfig(
+              env.BUCKET,
+              env.VAULT_ENCRYPTION_KEY,
+            );
+            if (!controlPlane) {
+              throw new Error("Configure the control plane before enrolling machines.");
+            }
             key = await createEnrollmentKey(tailscaleConfig(), claimed.role);
             const completionSecret = randomBase64Url(32);
+            const deviceToken = `n11_${claimed.id}_${randomBase64Url(32)}`;
             const envelope = await encryptForDevice(
               {
                 authKey: key.key,
@@ -134,6 +146,12 @@ export const Route = createFileRoute("/api/enrollments/$id")({
                 role: claimed.role,
                 tags: key.tags,
                 completionSecret,
+                bootstrap: bootstrapManifest(
+                  controlPlane,
+                  env.VAULT_ORIGIN,
+                  claimed.role,
+                  deviceToken,
+                ),
               },
               claimed.devicePublicKey,
               claimed.id,
@@ -147,6 +165,10 @@ export const Route = createFileRoute("/api/enrollments/$id")({
               tailscaleAuthKeyId: key.id,
               completionSecretHash: await opaqueIdentifier(
                 completionSecret,
+                env.VAULT_SESSION_SECRET,
+              ),
+              deviceTokenHash: await opaqueIdentifier(
+                deviceToken,
                 env.VAULT_SESSION_SECRET,
               ),
             };

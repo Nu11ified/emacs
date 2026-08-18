@@ -2,8 +2,10 @@ import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
+import type { CliProxyContainer } from "./src/server";
 
 export const VaultBucket = Cloudflare.R2.Bucket("CredentialVaultBucket");
+export const CliProxyBucket = Cloudflare.R2.Bucket("CliProxyCredentialBucket");
 
 export class CredentialVaultWebsite extends Cloudflare.Website.Vite<CredentialVaultWebsite>()(
   "CredentialVaultWebsite",
@@ -18,6 +20,16 @@ export class CredentialVaultWebsite extends Cloudflare.Website.Vite<CredentialVa
       },
       env: {
         BUCKET: VaultBucket,
+        CLIPROXY_BUCKET: CliProxyBucket,
+        CLIPROXY: Cloudflare.Container<CliProxyContainer>("CliProxyContainer", {
+          className: "CliProxyContainer",
+          context: new URL("../..", import.meta.url).pathname,
+          dockerfile: "deploy/home-gateway/CLIProxyAPI.Dockerfile",
+          instanceType: "lite",
+          instances: 0,
+          maxInstances: 1,
+          observability: { logs: { enabled: true } },
+        }),
         LOGIN_RATE_LIMIT: Cloudflare.RateLimit("CredentialVaultLoginRateLimit", {
           namespaceId: 3471,
           simple: { limit: 5, period: 60 },
@@ -55,11 +67,13 @@ export default Alchemy.Stack(
   },
   Effect.gen(function* () {
     const bucket = yield* VaultBucket;
+    const cliProxyBucket = yield* CliProxyBucket;
     const website = yield* CredentialVaultWebsite;
 
     return {
       websiteUrl: website.url.as<string>(),
       bucketName: bucket.bucketName,
+      cliProxyBucketName: cliProxyBucket.bucketName,
     };
   }),
 );

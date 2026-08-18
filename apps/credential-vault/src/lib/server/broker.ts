@@ -41,6 +41,7 @@ export interface EnrollmentRecord extends EnrollmentSummary {
   readonly grantExpiresAt?: string;
   readonly tailscaleAuthKeyId?: string;
   readonly completionSecretHash?: string;
+  readonly deviceTokenHash?: string;
 }
 
 function validDevicePublicKey(value: JsonWebKey): boolean {
@@ -283,6 +284,24 @@ export async function pollingSecretMatches(
   );
 }
 
+export async function authorizeDeviceToken(
+  bucket: R2Bucket,
+  encryptionKey: string,
+  sessionSecret: string,
+  token: string,
+): Promise<EnrollmentRecord | undefined> {
+  const match = /^n11_([A-Za-z0-9_-]+)_([A-Za-z0-9_-]+)$/u.exec(token);
+  if (!match) return undefined;
+  const enrollment = await getEnrollment(bucket, encryptionKey, match[1]);
+  if (!enrollment || enrollment.status !== "active" || !enrollment.deviceTokenHash) {
+    return undefined;
+  }
+  const candidate = await opaqueIdentifier(token, sessionSecret);
+  return secureEqual(candidate, enrollment.deviceTokenHash, sessionSecret)
+    ? enrollment
+    : undefined;
+}
+
 export function enrollmentSummary(enrollment: EnrollmentRecord): EnrollmentSummary {
   const {
     pollingSecretHash: _pollingSecretHash,
@@ -291,6 +310,7 @@ export function enrollmentSummary(enrollment: EnrollmentRecord): EnrollmentSumma
     grantExpiresAt: _grantExpiresAt,
     tailscaleAuthKeyId: _tailscaleAuthKeyId,
     completionSecretHash: _completionSecretHash,
+    deviceTokenHash: _deviceTokenHash,
     ...summary
   } = enrollment;
   return summary;

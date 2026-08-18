@@ -6,12 +6,17 @@ import { hostname, platform, tmpdir } from "node:os";
 import { join } from "node:path";
 import process from "node:process";
 import qrcode from "qrcode-terminal";
+import {
+  applyBootstrap,
+  markBootstrapApplied,
+  persistBootstrap,
+} from "./apply-bootstrap.mjs";
 
 const roles = new Set(["workstation", "home-gateway", "t3", "management"]);
 
 function usage(message) {
   if (message) console.error(message);
-  console.error("Usage: ./bootstrap.sh enroll-device --url https://vault.example.com --role workstation [--name laptop]");
+  console.error("Usage: ./bootstrap.sh join --url https://vault.example.com [--role workstation] [--name laptop]");
   process.exit(message ? 2 : 0);
 }
 
@@ -21,6 +26,10 @@ function argumentsFrom(argv) {
     const argument = argv[index];
     if (argument === "--help" || argument === "-h") usage();
     if (!argument?.startsWith("--")) usage(`Unknown argument: ${argument}`);
+    if (argument === "--apply") {
+      result.apply = true;
+      continue;
+    }
     const value = argv[index + 1];
     if (!value || value.startsWith("--")) usage(`Missing value for ${argument}`);
     result[argument.slice(2)] = value;
@@ -144,7 +153,7 @@ function connectTailscale(binary, grant, deviceName) {
 
 async function main() {
   const args = argumentsFrom(process.argv.slice(2));
-  const role = args.role;
+  const role = args.role ?? "workstation";
   if (!args.url) usage("--url is required.");
   if (!roles.has(role)) usage("--role must be workstation, home-gateway, t3, or management.");
   const origin = new URL(args.url).origin;
@@ -206,6 +215,10 @@ async function main() {
   console.log("\nApproval received. Decrypting the machine-specific grant...");
   const grant = await decryptGrant(keyPair.privateKey, approved.envelope, created.enrollment.id);
   if (Date.parse(grant.expiresAt) <= Date.now()) throw new Error("The enrollment grant already expired.");
+  if (!grant.bootstrap) throw new Error("The control plane did not return a machine bootstrap manifest.");
+  const repository = args.repo ?? process.cwd();
+  const stateFile = persistBootstrap(grant.bootstrap, repository);
+  console.log(`Saved resumable bootstrap state: ${stateFile}`);
   const tailscaleDeviceId = connectTailscale(binary, grant, deviceName);
   let completionError;
   for (let attempt = 1; attempt <= 5; attempt += 1) {
@@ -228,6 +241,17 @@ async function main() {
   }
   if (completionError) throw completionError;
   console.log(`Enrolled ${deviceName} as ${role}; Tailscale device ${tailscaleDeviceId}.`);
+  if (args.apply) {
+    try {
+      applyBootstrap(grant.bootstrap, repository);
+      markBootstrapApplied(grant.bootstrap, repository);
+      console.log("Machine role configured successfully.");
+    } catch (error) {
+      console.error("\nEnrollment succeeded, but role setup did not complete.");
+      console.error("Fix the reported prerequisite, then run: ./bootstrap.sh apply");
+      throw error;
+    }
+  }
 }
 
 main().catch((error) => {
